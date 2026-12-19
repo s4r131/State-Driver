@@ -1,0 +1,7 @@
+# Public repo s4r131/State-Driver: publish only the site files, ignore everything else.
+*
+!.gitignore
+!.nojekyll
+!index.html
+!data.json
+!README.md

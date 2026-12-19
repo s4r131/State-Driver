@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>State Vehicle Driver Program</title>
+<!--
+  State Vehicle Driver Program dashboard, published with GitHub Pages and shown on the
+  State Driver SharePoint home page through the Embed web part (same setup as Env-Reports).
+
+  Data: data.json in this folder, written by the private repo s4r131/ncrypt from what the
+  Power Automate flow "SVDP-Dash" sends. This site is public, so data.json is sealed
+  (AES-256-GCM): {"check": ..., "sealed": ...}. The key is only in the SharePoint embed code,
+  after "#key=", which browsers never send to GitHub. "Open ticket" links into SharePoint,
+  which asks for the campus sign-in. Folder links stay out (old folders name the driver).
+-->
+<style>
+:root{--black:#000000;--darkgray:#4A4F55;--gold:#FFCE00;--marigold:#FCB237;--golden:#A18528;--bg:#f0f2f7;--card:#fff;--border:#dde1e9;--muted:#6b7280}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);font-size:14px;color:#111827}
+header{background:var(--black);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:14px;box-shadow:0 2px 6px rgba(0,0,0,.25);border-bottom:3px solid var(--gold)}
+.brand{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.8px;border-right:2px solid var(--gold);padding-right:12px}
+.title{font-size:15px;font-weight:600}
+.sample{background:var(--gold);color:var(--black);font-size:12px;font-weight:700;text-align:center;padding:4px 10px;letter-spacing:.3px}
+.wrap{padding:12px 14px;max-width:1700px;margin:0 auto}
+.top{display:flex;gap:10px;margin-bottom:10px;align-items:flex-start}
+.fgrid{display:grid;grid-template-columns:1.6fr 1fr 1.3fr .8fr;gap:8px;flex:1;min-width:0}
+.fc{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:9px 11px;min-width:0}
+.fc-h{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--black);margin-bottom:7px;padding-bottom:5px;border-bottom:2px solid var(--gold)}
+.cbl{max-height:182px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;scrollbar-color:var(--golden) transparent}
+.cbl::-webkit-scrollbar{width:4px}.cbl::-webkit-scrollbar-track{background:transparent}.cbl::-webkit-scrollbar-thumb{background:var(--golden);border-radius:2px}
+.ygrid{display:grid;grid-template-columns:repeat(2,1fr);gap:2px;max-height:182px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--golden) transparent}
+.cbl label,.ygrid label{display:flex;align-items:center;gap:5px;cursor:pointer;padding:2px 4px;border-radius:3px;font-size:12px;white-space:nowrap}
+.cbl label:hover,.ygrid label:hover{background:#fffbe6}
+.cnt{margin-left:auto;padding-left:6px;color:var(--muted);font-size:11px}
+input[type=checkbox]{accent-color:var(--golden);cursor:pointer;flex-shrink:0}
+.scol{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:290px;flex-shrink:0}
+.sc{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:6px;padding:12px 13px;text-align:center}
+.scv{font-size:28px;font-weight:700;color:var(--black);line-height:1}
+.scl{font-size:10px;color:var(--muted);margin-top:4px}
+.btn{grid-column:1 / -1;padding:7px;background:var(--black);color:var(--gold);border:none;border-radius:5px;cursor:pointer;font-size:12px;font-weight:600;width:100%;transition:background .15s ease}
+.btn:hover{background:var(--darkgray)}
+.btn:focus-visible{outline:2px solid var(--golden);outline-offset:2px}
+.tc{background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.ts{overflow-x:auto;max-height:calc(100vh - 340px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--golden) transparent}
+.ts::-webkit-scrollbar{width:6px;height:6px}.ts::-webkit-scrollbar-track{background:transparent}.ts::-webkit-scrollbar-thumb{background:var(--golden);border-radius:3px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--black);color:#fff;padding:7px 9px;text-align:left;white-space:nowrap;position:sticky;top:0;z-index:2;font-weight:600}
+thead th:hover{background:var(--darkgray)}
+thead th.no-sort:hover{background:var(--black)}
+.thb{all:unset;cursor:pointer;user-select:none;display:inline-flex;align-items:center;gap:3px}
+.thb:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.si{font-size:9px;opacity:.7}
+tbody tr:nth-child(even){background:#f7f9fd}
+tbody tr{transition:background .1s ease}
+tbody tr:hover{background:#fffbe6}
+tbody td{padding:7px 9px;border-bottom:1px solid var(--border);vertical-align:middle}
+.tdt{max-width:240px;word-break:break-word;line-height:1.3}
+.tk{font-family:Consolas,'Courier New',monospace;font-weight:700;white-space:nowrap}
+.nowrap{white-space:nowrap}
+.tdl{white-space:nowrap}
+.tdl a{color:var(--black);text-decoration:none;font-weight:600;padding:2px 7px;border:1px solid var(--black);border-radius:4px;white-space:nowrap;font-size:11px;transition:background .1s ease,color .1s ease}
+.tdl a:hover{background:var(--black);color:var(--gold)}
+.lnk-off{color:var(--muted);font-size:11px;padding:2px 7px;border:1px dashed var(--border);border-radius:4px}
+.open-btn{text-decoration:none;display:inline-block;background:var(--black);color:var(--gold);font-weight:600;padding:3px 8px;border:1px solid var(--black);border-radius:4px;font-size:11px;cursor:pointer;white-space:nowrap;font-family:inherit}
+.tdl a.open-btn{color:var(--gold);background:var(--black)}
+.tdl a.open-btn:hover{background:var(--darkgray);color:var(--gold)}
+.open-btn:focus-visible{outline:2px solid var(--golden);outline-offset:1px}
+tfoot td{padding:6px 9px;color:var(--muted);font-size:11px;border-top:2px solid var(--border);font-weight:600}
+.sb{padding:4px 11px;font-size:10px;color:var(--muted);border-top:1px solid var(--border)}
+.srow{padding:8px 11px;border-bottom:1px solid var(--border);position:relative;display:flex;align-items:center;gap:8px}
+.srow svg{position:absolute;left:20px;width:14px;height:14px;opacity:.4;pointer-events:none}
+.srch{padding:7px 10px 7px 34px;border:1px solid var(--border);border-radius:5px;font-size:13px;flex:1;background:var(--card);color:#111827;outline:none;transition:border-color .15s ease}
+.srch:focus-visible{outline:2px solid var(--golden);outline-offset:1px;border-color:var(--golden)}
+.hpill{display:inline-block;padding:1px 7px;border-radius:3px;font-size:11px;font-weight:600;white-space:nowrap}
+.s-pending{background:#fff4d6;color:#92400e}
+.s-approved{background:#e0f2fe;color:#075985}
+.s-assigned{background:#ede9fe;color:#6d28d9}
+.s-notify{background:#ffedd5;color:#c2410c}
+.s-completed{background:#e6f4f0;color:#0f7460}
+.s-rejected{background:#fde8e8;color:#b91c1c}
+.s-default{background:#f3f4f6;color:#374151}
+.age-warn{color:#b45309;font-weight:700}
+.age-late{color:#b91c1c;font-weight:700}
+.age-closed{color:var(--muted)}
+.docs{display:flex;gap:3px}
+.doc{font-size:10px;font-weight:700;padding:1px 5px;border-radius:3px;white-space:nowrap}
+.doc-yes{background:#e6f4f0;color:#0f7460}
+.doc-no{background:#fde8e8;color:#b91c1c}
+.doc-na{background:#f3f4f6;color:#4b5563}
+.doc-blank{background:#fff;color:#4b5563;border:1px dashed #9ca3af}
+body.no-names .nm{display:none}
+.vh{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.empty{padding:40px;text-align:center;color:var(--muted);font-size:13px}
+.empty strong{display:block;font-size:15px;color:#374151;margin-bottom:4px}
+@media(max-width:1100px){.fgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.fgrid{grid-template-columns:1fr 1fr}.top{flex-direction:column}.scol{width:100%;grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body class="no-names">
+<header>
+  <span class="brand">Cal State LA</span>
+  <h1 class="title">State Vehicle Driver Program</h1>
+</header>
+<div class="sample" id="sampleBanner" hidden>SAMPLE DATA — fictional records for layout review only</div>
+<div class="wrap">
+  <div class="top">
+    <div class="fgrid" id="filters">
+      <div class="fc" role="group" aria-labelledby="h-department"><div class="fc-h" id="h-department">Department</div><div class="cbl" id="filter-department"></div></div>
+      <div class="fc" role="group" aria-labelledby="h-status"><div class="fc-h" id="h-status">Status</div><div class="cbl" id="filter-status"></div></div>
+      <div class="fc" role="group" aria-labelledby="h-affiliation"><div class="fc-h" id="h-affiliation">Campus Affiliation</div><div class="cbl" id="filter-affiliation"></div></div>
+      <div class="fc" role="group" aria-labelledby="h-year"><div class="fc-h" id="h-year">Year</div><div class="ygrid" id="filter-year"></div></div>
+    </div>
+    <div class="scol">
+      <div class="sc"><div class="scv" id="kpi-open">—</div><div class="scl">Open Tickets</div></div>
+      <div class="sc"><div class="scv" id="kpi-oldest">—</div><div class="scl">Oldest Open (days)</div></div>
+      <div class="sc"><div class="scv" id="kpi-completed">—</div><div class="scl">Completed This Year</div></div>
+      <div class="sc"><div class="scv" id="kpi-missing">—</div><div class="scl">Open, Missing Docs</div></div>
+      <button class="btn" type="button" id="clearFilters">Clear All Filters</button>
+    </div>
+  </div>
+  <div class="tc">
+    <div class="srow">
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><line x1="13" y1="13" x2="18" y2="18"/></svg>
+      <input type="search" id="search" class="srch" placeholder="Search ticket # or department…" aria-label="Search by ticket number or department">
+    </div>
+    <div class="ts">
+      <table>
+        <thead><tr>
+          <th><button class="thb" type="button" data-sort="ticket">Ticket # <span class="si" aria-hidden="true"></span></button></th>
+          <th class="nm"><button class="thb" type="button" data-sort="lastName">Last Name <span class="si" aria-hidden="true"></span></button></th>
+          <th class="nm"><button class="thb" type="button" data-sort="firstName">First Name <span class="si" aria-hidden="true"></span></button></th>
+          <th><button class="thb" type="button" data-sort="department">Department <span class="si" aria-hidden="true"></span></button></th>
+          <th><button class="thb" type="button" data-sort="status">Status <span class="si" aria-hidden="true"></span></button></th>
+          <th><button class="thb" type="button" data-sort="submitted">Submitted <span class="si" aria-hidden="true"></span></button></th>
+          <th><button class="thb" type="button" data-sort="days">Days Open <span class="si" aria-hidden="true"></span></button></th>
+          <th class="no-sort">Documents</th>
+          <th class="no-sort">Links</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+        <tfoot><tr><td colspan="9" id="total" class="span-all" aria-live="polite"></td></tr></tfoot>
+      </table>
+    </div>
+    <div class="sb" id="statusBar">Loading data…</div>
+  </div>
+</div>
+<script>
+'use strict';
+
+// ---------------------------------------------------------------------------
+// Settings
+// ---------------------------------------------------------------------------
+const CONFIG = {
+  dataUrl: 'data.json',
+  siteOrigin: 'https://csula.sharepoint.com',
+  // Server-relative list URL (not the title), so renaming the list doesn't break the page.
+  ticketsListUrl: '/sites/StateVehicleDriverProgram/Lists/SVDPTickets',
+  warnAfterDays: 14,
+  lateAfterDays: 30,
+};
+
+const STATUS_ORDER = ['Pending', 'Approved', 'Assigned', 'Notify', 'Completed', 'Rejected'];
+const CLOSED_STATUSES = ['Completed', 'Rejected'];
+const NOT_RECORDED = '(Not recorded)';
+// Written with character codes so the ranges are visible: accents (U+0300–U+036F) and
+// curly apostrophes (U+2018, U+2019, the iPhone default).
+const ACCENT_MARKS = new RegExp('[' + String.fromCharCode(0x0300) + '-' + String.fromCharCode(0x036F) + ']', 'g');
+const CURLY_APOSTROPHES = new RegExp('[' + String.fromCharCode(0x2018) + String.fromCharCode(0x2019) + ']', 'g');
+const FILTERS = [
+  { key: 'department', elementId: 'filter-department' },
+  { key: 'status', elementId: 'filter-status' },
+  { key: 'affiliation', elementId: 'filter-affiliation' },
+  { key: 'year', elementId: 'filter-year' },
+];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+let allTickets = [];
+let showNames = false;
+let sortColumn = 'submitted';
+let sortDirection = 'desc';
+
+// ---------------------------------------------------------------------------
+// Dates: show and count days on the Pacific calendar
+// ---------------------------------------------------------------------------
+const pacificFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Los_Angeles', year: 'numeric', month: 'numeric', day: 'numeric',
+});
+const pacificLabelFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Los_Angeles', year: 'numeric', month: 'short', day: 'numeric',
+});
+const pacificTimeFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Los_Angeles', year: 'numeric', month: 'short', day: 'numeric',
+  hour: 'numeric', minute: '2-digit',
+});
+
+// Returns the Pacific calendar day of a moment as a number of days (for differences).
+function pacificDayNumber(date) {
+  const parts = {};
+  for (const part of pacificFormat.formatToParts(date)) {
+    parts[part.type] = Number(part.value);
+  }
+  return Date.UTC(parts.year, parts.month - 1, parts.day) / DAY_MS;
+}
+
+function pacificYear(date) {
+  for (const part of pacificFormat.formatToParts(date)) {
+    if (part.type === 'year') return Number(part.value);
+  }
+  return null;
+}
+
+function parseDate(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+// ---------------------------------------------------------------------------
+// Loading
+// ---------------------------------------------------------------------------
+// Turns URL-safe base64 (A-Z a-z 0-9 - _, no padding) back into bytes.
+function fromBase64Url(value) {
+  const binary = atob(value.replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(binary, function (char) { return char.charCodeAt(0); });
+}
+
+// Reads "#key=..." from the embed address, then removes it from the address bar.
+function takeKeyFromAddress() {
+  const match = /(?:^#|&)key=([A-Za-z0-9_-]{43})(?:&|$)/.exec(location.hash);
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  return match ? match[1] : '';
+}
+
+// Opens data.json as sealed by ncrypt: 12-byte IV, then AES-256-GCM ciphertext and tag.
+// A plain file (before the switch-over) is returned as it is.
+async function unseal(file, key64) {
+  if (typeof file.sealed !== 'string') return file;
+  if (!key64) throw new Error('this page needs its key (open it from SharePoint)');
+  const packed = fromBase64Url(file.sealed);
+  const key = await crypto.subtle.importKey('raw', fromBase64Url(key64), 'AES-GCM', false, ['decrypt']);
+  let plain;
+  try {
+    plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: packed.slice(0, 12) }, key, packed.slice(12));
+  } catch (error) {
+    throw new Error('the key does not match this data');
+  }
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
+// Reads data.json, written by ncrypt for the SVDP-Dash flow: { updated, records: [list items] }.
+async function loadTickets(key64) {
+  const response = await fetch(CONFIG.dataUrl, { cache: 'no-store' });
+  if (!response.ok) throw new Error('data.json returned HTTP ' + response.status);
+  const data = await unseal(await response.json(), key64);
+  if (!data || !Array.isArray(data.records)) throw new Error('data.json has no records');
+  return data;
+}
+
+// Any column value as trimmed text. Handles blanks, numbers and multi-choice arrays,
+// so one odd value can't stop the whole page from loading.
+function text(value) {
+  if (value === null || value === undefined) return '';
+  if (Array.isArray(value)) return value.join('; ').trim();
+  return String(value).trim();
+}
+
+// Matches a status to the known list regardless of case ("completed" → "Completed").
+function canonicalStatus(value) {
+  const lower = value.toLowerCase();
+  for (const status of STATUS_ORDER) {
+    if (status.toLowerCase() === lower) return status;
+  }
+  return value;
+}
+
+// Turns one list item (or sample record, same column names) into what the page shows.
+function toTicket(item, todayNumber) {
+  const submitted = parseDate(item.SubmittedOn);
+  const completed = parseDate(item.CompletedOn);
+  const status = canonicalStatus(text(item.Status)) || NOT_RECORDED;
+  // A ticket with no status is not counted as open: nobody knows where it stands.
+  const isOpen = status !== NOT_RECORDED && !CLOSED_STATUSES.includes(status);
+
+  // Open tickets count days up to today; completed ones count days it took.
+  let days = null;
+  if (submitted && isOpen) {
+    days = todayNumber - pacificDayNumber(submitted);
+  } else if (submitted && completed) {
+    days = pacificDayNumber(completed) - pacificDayNumber(submitted);
+  }
+  if (days !== null && days < 0) days = 0;
+
+  const dmv = text(item.DMVPullStatus);
+  const std261 = text(item.STD261Status);
+  const insurance = text(item.InsuranceStatus);
+  // Names arrive only inside the sealed data.json.
+  const firstName = text(item.FirstName);
+  const lastName = text(item.LastName);
+  const ticket = text(item.TicketNumber);
+
+  return {
+    id: Number.isSafeInteger(Number(item.Id)) && Number(item.Id) > 0 ? Number(item.Id) : null,
+    ticket: ticket,
+    firstName: firstName,
+    lastName: lastName,
+    department: text(item.Department) || NOT_RECORDED,
+    status: status,
+    affiliation: text(item.CampusAffiliation) || NOT_RECORDED,
+    year: submitted ? String(pacificYear(submitted)) : NOT_RECORDED,
+    submittedTime: submitted ? submitted.getTime() : null,
+    submittedLabel: submitted ? pacificLabelFormat.format(submitted) : '',
+    completedYear: completed ? pacificYear(completed) : null,
+    isOpen: isOpen,
+    days: days,
+    dmv: dmv,
+    std261: std261,
+    insurance: insurance,
+    // Rule to confirm: "No" or blank counts as missing; "N/A" does not.
+    missingDocs: [dmv, std261, insurance].some(function (v) { return v === 'No' || v === ''; }),
+    searchText: searchable([ticket, text(item.Department), firstName, lastName,
+      firstName + ' ' + lastName, lastName + ' ' + firstName, lastName + ', ' + firstName].join(' | ')),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Filters and search
+// ---------------------------------------------------------------------------
+
+// Lower-case, drop accents and straighten apostrophes, so "jose" finds "José"
+// and "o'brien" finds "O’Brien".
+function searchable(value) {
+  return value.normalize('NFD').replace(ACCENT_MARKS, '').replace(CURLY_APOSTROPHES, "'")
+    .toLowerCase().trim();
+}
+
+function filterOptionOrder(key, values) {
+  if (key === 'status') {
+    return values.sort(function (a, b) { return statusRank(a) - statusRank(b); });
+  }
+  if (key === 'year') {
+    return values.sort(function (a, b) {
+      if (a === NOT_RECORDED) return 1;
+      if (b === NOT_RECORDED) return -1;
+      return Number(b) - Number(a);
+    });
+  }
+  return values.sort(function (a, b) {
+    if (a === NOT_RECORDED) return 1;
+    if (b === NOT_RECORDED) return -1;
+    return a.localeCompare(b);
+  });
+}
+
+// Rebuilds the checkbox lists from the data, keeping any boxes that were ticked.
+function buildFilters() {
+  for (const filter of FILTERS) {
+    const stillChecked = checkedValues(filter.key);
+    const counts = Object.create(null);
+    for (const ticket of allTickets) {
+      const value = ticket[filter.key];
+      counts[value] = (counts[value] || 0) + 1;
+    }
+    const values = filterOptionOrder(filter.key, Object.keys(counts));
+    const html = [];
+    for (const value of values) {
+      const checked = stillChecked.includes(value) ? ' checked' : '';
+      html.push('<label><input type="checkbox" data-filter="' + filter.key + '" value="' +
+        escapeHtml(value) + '"' + checked + '>' + escapeHtml(value) +
+        '<span class="cnt">' + counts[value] + '</span></label>');
+    }
+    document.getElementById(filter.elementId).innerHTML = html.join('');
+  }
+}
+
+function checkedValues(key) {
+  const boxes = document.querySelectorAll('[data-filter="' + key + '"]:checked');
+  const values = [];
+  for (const box of boxes) {
+    values.push(box.value);
+  }
+  return values;
+}
+
+function applyFilters() {
+  const chosen = {};
+  for (const filter of FILTERS) {
+    chosen[filter.key] = checkedValues(filter.key);
+  }
+  const query = searchable(document.getElementById('search').value);
+
+  const result = [];
+  for (const ticket of allTickets) {
+    let keep = true;
+    for (const filter of FILTERS) {
+      const values = chosen[filter.key];
+      if (values.length > 0 && !values.includes(ticket[filter.key])) {
+        keep = false;
+        break;
+      }
+    }
+    if (keep && query && !ticket.searchText.includes(query)) {
+      keep = false;
+    }
+    if (keep) result.push(ticket);
+  }
+  return result;
+}
+
+function clearFilters() {
+  for (const box of document.querySelectorAll('[data-filter]')) {
+    box.checked = false;
+  }
+  document.getElementById('search').value = '';
+  render();
+}
+
+// ---------------------------------------------------------------------------
+// Sorting
+// ---------------------------------------------------------------------------
+function statusRank(status) {
+  const rank = STATUS_ORDER.indexOf(status);
+  return rank === -1 ? STATUS_ORDER.length : rank;
+}
+
+// Returns null for a blank value, so blanks can always go to the bottom.
+function sortValue(ticket, column) {
+  if (column === 'status') return statusRank(ticket.status);
+  if (column === 'submitted') return ticket.submittedTime;
+  if (column === 'days') return ticket.days;
+  const value = String(ticket[column] || '').toLowerCase();
+  return value === '' ? null : value;
+}
+
+function sortTickets(tickets) {
+  const direction = sortDirection === 'asc' ? 1 : -1;
+  return tickets.slice().sort(function (a, b) {
+    const left = sortValue(a, sortColumn);
+    const right = sortValue(b, sortColumn);
+    if (left === null && right === null) return 0;
+    if (left === null) return 1;
+    if (right === null) return -1;
+    if (typeof left === 'number') return (left - right) * direction;
+    return left.localeCompare(right) * direction;
+  });
+}
+
+function setSort(column) {
+  if (sortColumn === column) {
+    sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortColumn = column;
+    sortDirection = (column === 'submitted' || column === 'days') ? 'desc' : 'asc';
+  }
+  render();
+}
+
+function updateSortIcons() {
+  for (const button of document.querySelectorAll('[data-sort]')) {
+    const icon = button.querySelector('.si');
+    const active = button.dataset.sort === sortColumn;
+    icon.textContent = active ? (sortDirection === 'asc' ? '▲' : '▼') : '⇅';
+    if (active) {
+      button.parentElement.setAttribute('aria-sort', sortDirection === 'asc' ? 'ascending' : 'descending');
+    } else {
+      button.parentElement.removeAttribute('aria-sort');
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+function escapeHtml(value) {
+  return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function statusClass(status) {
+  const known = STATUS_ORDER.map(function (s) { return s.toLowerCase(); });
+  const key = String(status).toLowerCase();
+  return known.includes(key) ? 's-' + key : 's-default';
+}
+
+function daysClass(ticket) {
+  if (!ticket.isOpen) return 'age-closed';
+  if (ticket.days > CONFIG.lateAfterDays) return 'age-late';
+  if (ticket.days > CONFIG.warnAfterDays) return 'age-warn';
+  return '';
+}
+
+// Colour shows the state; hidden text says it for screen readers.
+function docBadge(shortName, fullName, value) {
+  let css = 'doc-blank';
+  if (value === 'Yes') css = 'doc-yes';
+  else if (value === 'No') css = 'doc-no';
+  else if (value === 'N/A') css = 'doc-na';
+  const state = value || 'not recorded';
+  return '<span class="doc ' + css + '" title="' + escapeHtml(fullName + ': ' + state) + '">' +
+    escapeHtml(shortName) + '<span class="vh">: ' + escapeHtml(state) + '</span></span>';
+}
+
+function linksHtml(ticket) {
+  const parts = [];
+  if (ticket.id) {
+    parts.push('<a class="open-btn" href="' + escapeHtml(listFormUrl(ticket.id)) +
+      '" target="_blank" rel="noopener">Open ticket ↗</a>');
+  }
+  return parts.join(' ');
+}
+
+// The Microsoft Lists form for one ticket (SharePoint asks for the campus sign-in).
+function listFormUrl(itemId) {
+  return CONFIG.siteOrigin + encodeURI(CONFIG.ticketsListUrl) + '/DispForm.aspx?ID=' + itemId;
+}
+
+function rowHtml(ticket) {
+  return '<tr>' +
+    '<td class="tk">' + escapeHtml(ticket.ticket) + '</td>' +
+    '<td class="nm">' + escapeHtml(ticket.lastName) + '</td>' +
+    '<td class="nm">' + escapeHtml(ticket.firstName) + '</td>' +
+    '<td class="tdt">' + escapeHtml(ticket.department) + '</td>' +
+    '<td><span class="hpill ' + statusClass(ticket.status) + '">' + escapeHtml(ticket.status) + '</span></td>' +
+    '<td class="nowrap">' + escapeHtml(ticket.submittedLabel) + '</td>' +
+    '<td class="' + daysClass(ticket) + '">' + (ticket.days === null ? '—' : ticket.days) + '</td>' +
+    '<td><div class="docs">' +
+      docBadge('DMV', 'DMV pull notice', ticket.dmv) +
+      docBadge('261', 'STD 261', ticket.std261) +
+      docBadge('Ins', 'Proof of insurance', ticket.insurance) +
+    '</div></td>' +
+    '<td class="tdl">' + linksHtml(ticket) + '</td>' +
+    '</tr>';
+}
+
+function updateKpis(tickets) {
+  const thisYear = pacificYear(new Date());
+  let open = 0;
+  let oldest = null;
+  let completedThisYear = 0;
+  let missing = 0;
+  for (const ticket of tickets) {
+    if (ticket.isOpen) {
+      open += 1;
+      if (ticket.days !== null && (oldest === null || ticket.days > oldest)) oldest = ticket.days;
+      if (ticket.missingDocs) missing += 1;
+    }
+    if (ticket.status === 'Completed' && ticket.completedYear === thisYear) {
+      completedThisYear += 1;
+    }
+  }
+  document.getElementById('kpi-open').textContent = open;
+  document.getElementById('kpi-oldest').textContent = oldest === null ? '—' : oldest;
+  document.getElementById('kpi-completed').textContent = completedThisYear;
+  document.getElementById('kpi-missing').textContent = missing;
+}
+
+function columnCount() {
+  return showNames ? 9 : 7;
+}
+
+function render() {
+  const rows = sortTickets(applyFilters());
+  const body = document.getElementById('rows');
+  if (rows.length === 0) {
+    const message = allTickets.length === 0
+      ? '<strong>No tickets yet</strong>The list will appear after the next update'
+      : '<strong>No tickets match your filters</strong>Try clearing some filters or adjusting your search';
+    body.innerHTML = '<tr><td colspan="' + columnCount() + '" class="empty">' + message + '</td></tr>';
+  } else {
+    body.innerHTML = rows.map(rowHtml).join('');
+  }
+  document.getElementById('total').textContent =
+    'Total  ' + rows.length + ' ticket' + (rows.length === 1 ? '' : 's');
+  updateKpis(rows);
+  updateSortIcons();
+}
+
+// ---------------------------------------------------------------------------
+// Start
+// ---------------------------------------------------------------------------
+function refreshTickets(key64) {
+  return loadTickets(key64)
+    .then(function (data) {
+      const todayNumber = pacificDayNumber(new Date());
+      allTickets = data.records.map(function (item) { return toTicket(item, todayNumber); });
+      showNames = allTickets.some(function (t) { return t.firstName || t.lastName; });
+      document.body.classList.toggle('no-names', !showNames);
+      document.getElementById('total').colSpan = columnCount();
+      if (showNames) {
+        const search = document.getElementById('search');
+        search.placeholder = 'Search ticket #, department, first or last name…';
+        search.setAttribute('aria-label', 'Search by ticket number, department, first or last name');
+      }
+      document.getElementById('sampleBanner').hidden = data.sample !== true;
+      const updated = parseDate(data.updated);
+      const asOf = updated ? pacificTimeFormat.format(updated) : 'unknown';
+      document.getElementById('statusBar').textContent =
+        allTickets.length + (allTickets.length === 1 ? ' ticket' : ' tickets') + '   |   Updated ' + asOf + '   |   State Vehicle Driver Program';
+      buildFilters();
+      render();
+    })
+    .catch(function (error) {
+      document.getElementById('statusBar').textContent =
+        'Could not load tickets: ' + error.message + '. Please refresh.';
+    });
+}
+
+function start() {
+  document.getElementById('filters').addEventListener('change', render);
+  document.getElementById('search').addEventListener('input', render);
+  document.getElementById('clearFilters').addEventListener('click', clearFilters);
+  for (const button of document.querySelectorAll('[data-sort]')) {
+    button.addEventListener('click', function () { setSort(button.dataset.sort); });
+  }
+  refreshTickets(takeKeyFromAddress());
+}
+
+start();
+</script>
+</body>
+</html>
