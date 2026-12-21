@@ -39,6 +39,12 @@ input[type=checkbox]{accent-color:var(--golden);cursor:pointer;flex-shrink:0}
 .sc{background:var(--card);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:6px;padding:12px 13px;text-align:center}
 .scv{font-size:28px;font-weight:700;color:var(--black);line-height:1}
 .scl{font-size:10px;color:var(--muted);margin-top:4px}
+button.sc{font-family:inherit;cursor:pointer;width:100%;transition:background .15s ease}
+button.sc:hover{background:#fffbe6}
+button.sc:focus-visible{outline:2px solid var(--golden);outline-offset:2px}
+button.sc[aria-pressed="true"]{background:var(--black);border-color:var(--black)}
+button.sc[aria-pressed="true"] .scv{color:var(--gold)}
+button.sc[aria-pressed="true"] .scl{color:#d1d5db}
 .btn{grid-column:1 / -1;padding:7px;background:var(--black);color:var(--gold);border:none;border-radius:5px;cursor:pointer;font-size:12px;font-weight:600;width:100%;transition:background .15s ease}
 .btn:hover{background:var(--darkgray)}
 .btn:focus-visible{outline:2px solid var(--golden);outline-offset:2px}
@@ -113,7 +119,7 @@ body.no-names .nm{display:none}
       <div class="fc" role="group" aria-labelledby="h-year"><div class="fc-h" id="h-year">Year</div><div class="ygrid" id="filter-year"></div></div>
     </div>
     <div class="scol">
-      <div class="sc"><div class="scv" id="kpi-open">—</div><div class="scl">Open Tickets</div></div>
+      <button class="sc" type="button" id="openOnly" aria-pressed="false" title="Show only open tickets"><div class="scv" id="kpi-open">—</div><div class="scl">Open Tickets</div></button>
       <div class="sc"><div class="scv" id="kpi-oldest">—</div><div class="scl">Oldest Open (days)</div></div>
       <div class="sc"><div class="scv" id="kpi-completed">—</div><div class="scl">Completed This Year</div></div>
       <div class="sc"><div class="scv" id="kpi-missing">—</div><div class="scl">Open, Missing Docs</div></div>
@@ -178,6 +184,8 @@ let allTickets = [];
 let showNames = false;
 let sortColumn = 'submitted';
 let sortDirection = 'desc';
+// True while the Open Tickets card is pressed: the table shows open tickets only.
+let openOnly = false;
 
 // ---------------------------------------------------------------------------
 // Dates: show and count days on the Pacific calendar
@@ -402,6 +410,9 @@ function applyFilters() {
     if (keep && query && !ticket.searchText.includes(query)) {
       keep = false;
     }
+    if (keep && openOnly && !ticket.isOpen) {
+      keep = false;
+    }
     if (keep) result.push(ticket);
   }
   return result;
@@ -412,6 +423,13 @@ function clearFilters() {
     box.checked = false;
   }
   document.getElementById('search').value = '';
+  setOpenOnly(false);
+}
+
+// Turns the Open Tickets card on or off, then redraws the table.
+function setOpenOnly(value) {
+  openOnly = value;
+  document.getElementById('openOnly').setAttribute('aria-pressed', String(openOnly));
   render();
 }
 
@@ -609,6 +627,7 @@ function start() {
   document.getElementById('filters').addEventListener('change', render);
   document.getElementById('search').addEventListener('input', render);
   document.getElementById('clearFilters').addEventListener('click', clearFilters);
+  document.getElementById('openOnly').addEventListener('click', function () { setOpenOnly(!openOnly); });
   for (const button of document.querySelectorAll('[data-sort]')) {
     button.addEventListener('click', function () { setSort(button.dataset.sort); });
   }
