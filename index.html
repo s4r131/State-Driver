@@ -161,7 +161,8 @@ const CONFIG = {
 };
 
 const STATUS_ORDER = ['Pending', 'Approved', 'Assigned', 'Notify', 'Completed', 'Rejected'];
-const CLOSED_STATUSES = ['Completed', 'Rejected'];
+// Only tickets still waiting in the Pending step count as open.
+const OPEN_STATUSES = ['Pending'];
 const NOT_RECORDED = '(Not recorded)';
 // Written with character codes so the ranges are visible: accents (U+0300–U+036F) and
 // curly apostrophes (U+2018, U+2019, the iPhone default).
@@ -279,8 +280,7 @@ function toTicket(item, todayNumber) {
   const submitted = parseDate(item.SubmittedOn);
   const completed = parseDate(item.CompletedOn);
   const status = canonicalStatus(text(item.Status)) || NOT_RECORDED;
-  // A ticket with no status is not counted as open: nobody knows where it stands.
-  const isOpen = status !== NOT_RECORDED && !CLOSED_STATUSES.includes(status);
+  const isOpen = OPEN_STATUSES.includes(status);
 
   // Open tickets count days up to today; completed ones count days it took.
   let days = null;
